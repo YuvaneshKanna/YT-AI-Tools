@@ -53,10 +53,17 @@ exception when duplicate_object then null; end $$;
 -- ---------------------------------------------------------------------
 
 -- profiles ------------------------------------------------------------
--- One row per auth user. Created automatically by the trigger in §4.
+-- A team member. Deliberately NOT keyed on auth.users: the strategist needs to
+-- create the team and assign work before everyone has signed in, and a
+-- placeholder member may never sign in at all.
+--
+-- `auth_user_id` links a profile to a real account. It stays null for
+-- placeholders, and the trigger in §4 fills it in by matching email the first
+-- time that person signs in — so pre-assigned work follows them in.
 create table if not exists profiles (
-  id                    uuid primary key references auth.users(id) on delete cascade,
-  email                 text not null,
+  id                    uuid primary key default gen_random_uuid(),
+  auth_user_id          uuid unique references auth.users(id) on delete set null,
+  email                 text not null unique,
   display_name          text not null default '',
   role                  user_role not null default 'creator',
   -- Drives the "you're at 6 of 8 this week" capacity meter in the creator view.
@@ -252,8 +259,22 @@ create index if not exists ai_digests_sprint_idx on ai_digests(sprint_id, genera
 -- 3. Helper functions
 -- ---------------------------------------------------------------------
 
--- SECURITY DEFINER so it reads `profiles` without re-entering that table's
--- own RLS policies, which would recurse infinitely.
+-- The caller's profile id. Everything downstream keys off this rather than
+-- auth.uid(), because a profile id and an auth user id are no longer the same
+-- thing.
+--
+-- SECURITY DEFINER so it reads `profiles` without re-entering that table's own
+-- RLS policies, which would recurse infinitely.
+create or replace function current_profile_id()
+returns uuid
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select id from profiles where auth_user_id = auth.uid();
+$$;
+
 create or replace function is_strategist()
 returns boolean
 language sql
@@ -263,7 +284,7 @@ set search_path = public, pg_temp
 as $$
   select exists (
     select 1 from profiles
-    where id = auth.uid() and role = 'strategist'
+    where auth_user_id = auth.uid() and role = 'strategist'
   );
 $$;
 
@@ -311,23 +332,34 @@ begin
   end loop;
 end $$;
 
--- Auto-create a profile on signup ---------------------------------------
--- Everyone starts as a creator; promote yourself to strategist with the
--- UPDATE at the bottom of this file.
+-- Link or create a profile on signup ------------------------------------
+-- If a placeholder profile already exists with this email, claim it — so work
+-- the strategist pre-assigned carries over. Otherwise create a fresh profile.
+-- Everyone starts as a creator; promote yourself with the UPDATE at the bottom.
 create or replace function handle_new_user()
 returns trigger
 language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
+declare
+  existing_id uuid;
 begin
-  insert into public.profiles (id, email, display_name)
-  values (
-    new.id,
-    new.email,
-    coalesce(new.raw_user_meta_data->>'display_name', split_part(new.email, '@', 1))
-  )
-  on conflict (id) do nothing;
+  select id into existing_id from public.profiles
+    where lower(email) = lower(new.email) and auth_user_id is null;
+
+  if existing_id is not null then
+    update public.profiles set auth_user_id = new.id where id = existing_id;
+  else
+    insert into public.profiles (auth_user_id, email, display_name)
+    values (
+      new.id,
+      new.email,
+      coalesce(new.raw_user_meta_data->>'display_name', split_part(new.email, '@', 1))
+    )
+    on conflict (email) do update set auth_user_id = excluded.auth_user_id;
+  end if;
+
   return new;
 end;
 $$;
@@ -349,13 +381,13 @@ as $$
 begin
   if tg_op = 'INSERT' then
     insert into task_events (task_id, actor_id, from_status, to_status)
-    values (new.id, auth.uid(), null, new.status);
+    values (new.id, current_profile_id(), null, new.status);
     return new;
   end if;
 
   if new.status is distinct from old.status then
     insert into task_events (task_id, actor_id, from_status, to_status)
-    values (new.id, auth.uid(), old.status, new.status);
+    values (new.id, current_profile_id(), old.status, new.status);
 
     -- First move into in_progress stamps the clock; it is not reset if the
     -- card bounces back and forth, so cycle time measures the true span.
@@ -485,8 +517,8 @@ create policy profiles_select on profiles for select to authenticated
 
 drop policy if exists profiles_update_own on profiles;
 create policy profiles_update_own on profiles for update to authenticated
-  using (id = auth.uid() or is_strategist())
-  with check (id = auth.uid() or is_strategist());
+  using (id = current_profile_id() or is_strategist())
+  with check (id = current_profile_id() or is_strategist());
 
 -- Strategist-only tables ------------------------------------------------
 do $$
@@ -533,8 +565,8 @@ create policy tasks_strategist_write on tasks for all to authenticated
 -- guarantee here is that they cannot touch anyone else's work.
 drop policy if exists tasks_assignee_update on tasks;
 create policy tasks_assignee_update on tasks for update to authenticated
-  using (assignee_id = auth.uid())
-  with check (assignee_id = auth.uid());
+  using (assignee_id = current_profile_id())
+  with check (assignee_id = current_profile_id());
 
 -- task_events ----------------------------------------------------------
 -- Insert-only from the trigger (SECURITY DEFINER, so it bypasses these).
@@ -546,27 +578,41 @@ create policy task_events_select on task_events for select to authenticated
 -- work_logs ------------------------------------------------------------
 drop policy if exists work_logs_select on work_logs;
 create policy work_logs_select on work_logs for select to authenticated
-  using (author_id = auth.uid() or is_strategist());
+  using (author_id = current_profile_id() or is_strategist());
 
 drop policy if exists work_logs_insert_own on work_logs;
 create policy work_logs_insert_own on work_logs for insert to authenticated
-  with check (author_id = auth.uid());
+  with check (author_id = current_profile_id());
 
 drop policy if exists work_logs_modify_own on work_logs;
 create policy work_logs_modify_own on work_logs for update to authenticated
-  using (author_id = auth.uid()) with check (author_id = auth.uid());
+  using (author_id = current_profile_id()) with check (author_id = current_profile_id());
 
 drop policy if exists work_logs_delete_own on work_logs;
 create policy work_logs_delete_own on work_logs for delete to authenticated
-  using (author_id = auth.uid() or is_strategist());
+  using (author_id = current_profile_id() or is_strategist());
 
 -- ---------------------------------------------------------------------
--- 6. Final step — promote yourself
+-- 6. Set up your team
 -- ---------------------------------------------------------------------
--- Sign in once via magic link so the profile row exists, then run:
+-- Edit the three emails below and run this block. Use your REAL email for the
+-- strategist row — that is the one you will sign in with. The two creator rows
+-- can be placeholders; they will be claimed automatically if those people ever
+-- sign in with the same address.
 --
---   update profiles set role = 'strategist', display_name = 'Your Name'
---   where email = 'you@example.com';
---
--- Verify with:  select email, role from profiles;
+-- Safe to re-run: it updates rather than duplicating.
+
+insert into profiles (email, display_name, role, weekly_capacity_points, avatar_color)
+values
+  ('rastronfps@gmail.com',        'Yuvanesh',  'strategist', 10, '#22d3ee'),
+  ('padmanabanp1998@gmail.com',   'Padmanaban', 'creator',    8, '#f59e0b'),
+  ('josephdiva007@gmail.com',     'Joseph',     'creator',    8, '#a78bfa')
+on conflict (email) do update
+  set display_name           = excluded.display_name,
+      role                   = excluded.role,
+      weekly_capacity_points = excluded.weekly_capacity_points,
+      avatar_color           = excluded.avatar_color;
+
+-- Verify with:  select email, display_name, role, auth_user_id from profiles;
+-- auth_user_id stays null until that person signs in. That is expected.
 -- ---------------------------------------------------------------------

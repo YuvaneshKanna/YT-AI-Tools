@@ -13,7 +13,14 @@ import { NextResponse, type NextRequest } from 'next/server'
  * This runs on every request including prefetches, so it never hits the DB.
  */
 
-const PUBLIC_ROUTES = ['/login', '/auth/callback', '/auth/auth-code-error']
+const PUBLIC_ROUTES = [
+  '/login',
+  '/auth/callback',
+  '/auth/auth-code-error',
+  // Design preview with fixture data. The route itself 404s in production, so
+  // this only ever opens it up on a developer's machine.
+  ...(process.env.NODE_ENV === 'production' ? [] : ['/preview']),
+]
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request })

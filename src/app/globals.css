@@ -54,6 +54,13 @@
   color-scheme: dark;
 }
 
+/* Belt and braces: wide content scrolls in its own .board-scroll container, so
+   the page itself should never have anywhere to scroll sideways. */
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 body {
   background: var(--color-deck-900);
   color: var(--color-ink-1);
@@ -97,6 +104,11 @@ body {
 /* Board columns scroll inside their own container so the page body never
    scrolls sideways on a phone. */
 .board-scroll {
+  /* `position: relative` is load-bearing, not cosmetic. An `overflow` ancestor
+     only clips absolutely-positioned descendants if it is also their containing
+     block. Without this, the `sr-only` spans inside the tracker table escape
+     the scroller and stretch the whole page sideways on mobile. */
+  position: relative;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;

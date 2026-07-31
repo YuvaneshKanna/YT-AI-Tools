@@ -26,10 +26,12 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
 
   if (!user) return null
 
+  // Matched on auth_user_id, not id: a profile can pre-exist as a placeholder
+  // and is linked to the auth user by the handle_new_user trigger on signup.
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, email, display_name, role, weekly_capacity_points, avatar_color')
-    .eq('id', user.id)
+    .select('id, auth_user_id, email, display_name, role, weekly_capacity_points, avatar_color')
+    .eq('auth_user_id', user.id)
     .single()
 
   if (error || !data) return null

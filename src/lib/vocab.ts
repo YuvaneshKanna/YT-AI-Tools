@@ -25,6 +25,22 @@ export const TASK_TYPE_LABELS: Record<TaskType, { strategist: string; creator: s
   analytics_review: { strategist: 'Analytics review', creator: 'Check how it did' },
 }
 
+/**
+ * Column headers for the pipeline tracker, where eight stages must fit across
+ * one row. Written out rather than truncated: slicing "Find the idea" to three
+ * characters gives "Fin", which tells the reader nothing.
+ */
+export const TASK_TYPE_SHORT: Record<TaskType, { strategist: string; creator: string }> = {
+  research: { strategist: 'Rsch', creator: 'Idea' },
+  script: { strategist: 'Script', creator: 'Script' },
+  voiceover: { strategist: 'VO', creator: 'Voice' },
+  edit: { strategist: 'Edit', creator: 'Edit' },
+  thumbnail: { strategist: 'Thumb', creator: 'Thumb' },
+  seo: { strategist: 'SEO', creator: 'Title' },
+  publish: { strategist: 'Pub', creator: 'Post' },
+  analytics_review: { strategist: 'Rvw', creator: 'Check' },
+}
+
 export const TASK_STATUS_LABELS: Record<TaskStatus, { strategist: string; creator: string }> = {
   backlog: { strategist: 'Backlog', creator: 'Later' },
   todo: { strategist: 'To do', creator: 'Up next' },
@@ -62,6 +78,10 @@ export function label(pair: LabelPair, mode: ViewMode): string {
 
 export function taskTypeLabel(type: TaskType, mode: ViewMode): string {
   return TASK_TYPE_LABELS[type][mode]
+}
+
+export function taskTypeShort(type: TaskType, mode: ViewMode): string {
+  return TASK_TYPE_SHORT[type][mode]
 }
 
 export function taskStatusLabel(status: TaskStatus, mode: ViewMode): string {

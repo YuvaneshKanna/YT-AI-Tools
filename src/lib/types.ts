@@ -50,6 +50,8 @@ export const EFFORT_SIZES: readonly EffortSize[] = ['S', 'M', 'L', 'XL'] as cons
 
 export interface Profile {
   id: string
+  /** Null for a placeholder member who has not signed in yet. */
+  auth_user_id: string | null
   email: string
   display_name: string
   role: UserRole
