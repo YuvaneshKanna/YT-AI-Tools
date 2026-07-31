@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+/*
+ * Faceless Ops Deck — design tokens.
+ *
+ * Direction: a broadcast "on-air" ops console. Deep indigo-slate base rather
+ * than pure black, signal cyan for interaction, and red/amber/mint reserved
+ * strictly for status. Colour is never decoration here: if something is
+ * coloured, it means something.
+ */
+
+@theme {
+  /* Surfaces — deep indigo-slate, layered by elevation */
+  --color-deck-900: #0b0f1a;
+  --color-deck-850: #0f1420;
+  --color-deck-800: #131926;
+  --color-deck-700: #1a2130;
+  --color-deck-600: #232b3d;
+  --color-deck-500: #2f394e;
+
+  /* Ink */
+  --color-ink-1: #e8ecf5;
+  --color-ink-2: #a3adc2;
+  --color-ink-3: #6b768c;
+
+  /* Signal cyan — brand and interaction */
+  --color-signal-400: #22d3ee;
+  --color-signal-500: #06b6d4;
+  --color-signal-600: #0891b2;
+
+  /* Status only. Never used for decoration. */
+  --color-live-500: #f43f5e;   /* on-air / blocked / overdue */
+  --color-warn-500: #f59e0b;   /* at risk / near capacity */
+  --color-flow-500: #34d399;   /* healthy / done */
+
+  /* Taxonomy accents — one per pipeline stage, for card type strips */
+  --color-stage-research: #818cf8;
+  --color-stage-script: #22d3ee;
+  --color-stage-voiceover: #a78bfa;
+  --color-stage-edit: #f59e0b;
+  --color-stage-thumbnail: #fb7185;
+  --color-stage-seo: #34d399;
+  --color-stage-publish: #38bdf8;
+  --color-stage-analytics: #94a3b8;
+
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --radius-card: 0.625rem;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-deck-900);
+  color: var(--color-ink-1);
+  font-family: var(--font-sans);
+  /* Faint console glow, kept well below the content's contrast floor. */
+  background-image:
+    radial-gradient(circle at 15% 0%, rgba(34, 211, 238, 0.06), transparent 45%),
+    radial-gradient(circle at 85% 5%, rgba(129, 140, 248, 0.05), transparent 40%);
+  background-attachment: fixed;
+}
+
+/* All numeric readouts are monospace with tabular figures, so digits don't
+   jitter as values update. */
+.readout {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* The on-air tally light. Pulses only while a sprint is actually running. */
+@keyframes tally-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55); }
+  50%      { opacity: 0.65; box-shadow: 0 0 0 6px rgba(244, 63, 94, 0); }
+}
+
+.tally-live {
+  animation: tally-pulse 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tally-live {
+    animation: none;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Board columns scroll inside their own container so the page body never
+   scrolls sideways on a phone. */
+.board-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-deck-500) transparent;
+}
+
+.board-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+
+.board-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-deck-500);
+  border-radius: 4px;
+}
+
+/* Visible focus for keyboard users — the board is drag-and-drop, so keyboard
+   affordances matter more here than usual. */
+:focus-visible {
+  outline: 2px solid var(--color-signal-400);
+  outline-offset: 2px;
+}
