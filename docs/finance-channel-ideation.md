@@ -191,18 +191,39 @@ Rationale: the evergreen model (jack pockets) has the highest ceiling and zero t
 
 ## 8. The ideation automation
 
-Design brief for the recurring Claude routine.
-
-**Cadence:** twice weekly — Monday and Thursday, 02:00 UTC. Monday catches weekend news for the front-run window plus the prior week's events for the post-mortem window; Thursday catches mid-week events. Both land ~12 hours before the 14:30 UTC publish slot, giving a full production day of lead time.
+**Cadence:** daily, 02:00 UTC. That lands ~12 hours before the 14:30 UTC publish slot, giving a full production day of lead time, and it is frequent enough that no post-mortem window (T+7 → T+21) can open and close unseen.
 
 **Each run produces:**
 1. **News scan** — finance/business/tech-money stories from the last 10 days, each tagged with its estimated news-peak date
 2. **Window classification** — each story sorted into FRONT-RUN (T−30→T−0), POST-MORTEM (T+7→T+21), DEAD ZONE, or STALE; only the first two are eligible
-3. **Competitor gap check** — has any of the 7 competitors already covered it, and when? If a competitor published inside the last 14 days, flag as contested
-4. **3 news-reactive concepts** — title in a proven template, thumbnail concept, the specific window and deadline date
+3. **Competitor freshness check** — has any of the 7 already covered it, and when? Marked FRESH or CONTESTED with who and when
+4. **3 news-reactive concepts** — proven title template, thumbnail concept, window, and a hard publish-by date
 5. **2 evergreen concepts** — from the superlative / economics-of-owning banks, never news-dependent
-6. **Decay check** — flag if the last 3 published videos trend downward, and if so recommend slowing cadence rather than raising it
+6. **Watchlist** — stories building toward a peak worth front-running in 2–4 weeks
 
-**Scoring rule each idea must pass:** is the subject universally understood, high-money, and faintly forbidden? If a smart 15-year-old can't picture the noun, cut it.
+### Scoring, 1–10
 
-The routine is registered as a Claude Routine firing `0 2 * * 1,4` (UTC).
+Every idea is scored against the mature (≥14 days old) long-form output of all seven competitors over a rolling 3-month window. The May–Aug 2026 corpus (n=31, median 206K views) gives these bands:
+
+| Score | Percentile | Views floor |
+|---:|---|---:|
+| 10 | generational | 8,900,000 |
+| 9 | top 10% | 992,561 |
+| 8 | top 25% | 521,299 |
+| 7 | upper-mid | 363,650 |
+| 6 | median | 206,000 |
+| 5 | lower-mid | 151,708 |
+| 4 | bottom 25% | 97,416 |
+| 3 | bottom 10% | 29,000 |
+| 2 | below p10, or contested-and-late | — |
+| 1 | stale window, or fails the subject filter | — |
+
+Adjustments on top of the band: front-run or post-mortem window **+1**; dead zone **−2**; stale **capped at 1**; contested within 14 days **−2**; subject-filter failure **capped at 3**. Each score must name the specific competitor video it is benchmarked against.
+
+**The subject filter every idea must pass:** universally understood, high-money, faintly forbidden. If a smart 15-year-old can't picture the noun, cut it.
+
+### Delivery
+
+Discord, daily. Claude's environment is denied egress to `discord.com` and to n8n cloud, so GitHub is the handoff: the routine pushes a ready-to-POST Discord payload to `slate/latest.json` on the `content/idea-slates` branch, and an n8n workflow on the channel owner's infrastructure fetches and forwards it verbatim. See `docs/discord-relay.md` — including the privacy caveat about publishing slates from a public repository.
+
+Registered as a Claude Routine firing `0 2 * * *` (UTC).
