@@ -1,0 +1,118 @@
+{
+  "content": "**Finance idea slate — 2026-08-04**\nTwo post-mortem windows open this week; the AI-capex story is the only fresh one.\n> Make next: **The AI Capex Bill... It's Worse Than You Think** (8/10)",
+  "embeds": [
+    {
+      "title": "8/10  ●●●●●●●●  The AI Capex Bill... It's Worse Than You Think",
+      "description": "Hyperscaler Q2 capex guidance landed 11 days ago and nobody has done the who-pays-for-it breakdown.",
+      "color": 2059099,
+      "fields": [
+        {
+          "name": "Window",
+          "value": "POST-MORTEM T+11\npublish by **2026-08-11**",
+          "inline": true
+        },
+        {
+          "name": "Competitor",
+          "value": "✅ FRESH — no competitor has covered Q2 capex guidance",
+          "inline": true
+        },
+        {
+          "name": "3-month benchmark",
+          "value": "vs MonkeyExplains SpaceX Bubble Crash 992K (9/10) and OpenAI Financial Crisis 568K (8/10), both same window",
+          "inline": false
+        },
+        {
+          "name": "Why this score",
+          "value": "Post-mortem window, uncontested, proven title template, subject is high-money and universally understood.",
+          "inline": false
+        },
+        {
+          "name": "Thumbnail",
+          "value": "Datacenter silhouette, red capex arrow punching through the roof",
+          "inline": false
+        }
+      ],
+      "footer": {
+        "text": "news-reactive · top 25% (>= 521,299 views)"
+      }
+    },
+    {
+      "title": "6/10  ●●●●●●  The Economics of Owning a Container Port",
+      "description": "A single terminal moves $40B of cargo a year and almost nobody knows who collects the toll.",
+      "color": 13142315,
+      "fields": [
+        {
+          "name": "Window",
+          "value": "evergreen — no deadline",
+          "inline": true
+        },
+        {
+          "name": "Competitor",
+          "value": "✅ FRESH — none of the 7 has covered ports",
+          "inline": true
+        },
+        {
+          "name": "3-month benchmark",
+          "value": "vs Millionaire Problems Casino 569K (8/10); Overhead Gas Station 299K (6/10)",
+          "inline": false
+        },
+        {
+          "name": "Why this score",
+          "value": "Passes subject filter on all three axes, but the format is visibly decaying across both channels running it.",
+          "inline": false
+        },
+        {
+          "name": "Thumbnail",
+          "value": "Aerial container stacks, one crate glowing gold",
+          "inline": false
+        }
+      ],
+      "footer": {
+        "text": "evergreen · median (>= 206,000 views)"
+      }
+    },
+    {
+      "title": "2/10  ●●  The Petrodollar Explained Like You're 5",
+      "description": "Reserve-currency plumbing after the latest OPEC headline.",
+      "color": 10110514,
+      "fields": [
+        {
+          "name": "Window",
+          "value": "STALE T+94",
+          "inline": true
+        },
+        {
+          "name": "Competitor",
+          "value": "⚠️ CONTESTED — Crayon Capital covered it 2026-05-01 (206K)",
+          "inline": true
+        },
+        {
+          "name": "3-month benchmark",
+          "value": "vs Crayon Epstein ELI5 34.8K (2/10), the last time this channel shipped outside the window",
+          "inline": false
+        },
+        {
+          "name": "Why this score",
+          "value": "Past the 60-day cutoff and already taken. This is the exact failure mode that cost Crayon 24x.",
+          "inline": false
+        },
+        {
+          "name": "Thumbnail",
+          "value": "n/a — do not make",
+          "inline": false
+        }
+      ],
+      "footer": {
+        "text": "news-reactive · below p10 / contested-late"
+      }
+    },
+    {
+      "title": "Building — front-run candidates for the next 2-4 weeks",
+      "description": "• Fed September meeting — front-run window opens ~2026-08-25\n• Japan JGB 10y approaching 3.0% — building, not yet mainstream",
+      "color": 13142315
+    }
+  ],
+  "allowed_mentions": {
+    "parse": []
+  }
+}

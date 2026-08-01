@@ -1,0 +1,40 @@
+{
+  "date": "2026-08-04",
+  "headline": "Two post-mortem windows open this week; the AI-capex story is the only fresh one.",
+  "ideas": [
+    {
+      "score": 8, "type": "news-reactive",
+      "title": "The AI Capex Bill... It's Worse Than You Think",
+      "angle": "Hyperscaler Q2 capex guidance landed 11 days ago and nobody has done the who-pays-for-it breakdown.",
+      "window": "POST-MORTEM T+11", "publish_by": "2026-08-11",
+      "competitor": "FRESH — no competitor has covered Q2 capex guidance",
+      "benchmark": "vs MonkeyExplains SpaceX Bubble Crash 992K (9/10) and OpenAI Financial Crisis 568K (8/10), both same window",
+      "rationale": "Post-mortem window, uncontested, proven title template, subject is high-money and universally understood.",
+      "thumbnail": "Datacenter silhouette, red capex arrow punching through the roof"
+    },
+    {
+      "score": 6, "type": "evergreen",
+      "title": "The Economics of Owning a Container Port",
+      "angle": "A single terminal moves $40B of cargo a year and almost nobody knows who collects the toll.",
+      "window": "-", "publish_by": "-",
+      "competitor": "FRESH — none of the 7 has covered ports",
+      "benchmark": "vs Millionaire Problems Casino 569K (8/10); Overhead Gas Station 299K (6/10)",
+      "rationale": "Passes subject filter on all three axes, but the format is visibly decaying across both channels running it.",
+      "thumbnail": "Aerial container stacks, one crate glowing gold"
+    },
+    {
+      "score": 2, "type": "news-reactive",
+      "title": "The Petrodollar Explained Like You're 5",
+      "angle": "Reserve-currency plumbing after the latest OPEC headline.",
+      "window": "STALE T+94", "publish_by": "-",
+      "competitor": "CONTESTED — Crayon Capital covered it 2026-05-01 (206K)",
+      "benchmark": "vs Crayon Epstein ELI5 34.8K (2/10), the last time this channel shipped outside the window",
+      "rationale": "Past the 60-day cutoff and already taken. This is the exact failure mode that cost Crayon 24x.",
+      "thumbnail": "n/a — do not make"
+    }
+  ],
+  "watchlist": [
+    "Fed September meeting — front-run window opens ~2026-08-25",
+    "Japan JGB 10y approaching 3.0% — building, not yet mainstream"
+  ]
+}
