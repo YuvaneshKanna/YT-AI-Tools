@@ -1,0 +1,92 @@
+{
+  "name": "Finance news ingest → GitHub",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 1 * * *"
+            }
+          ]
+        }
+      },
+      "id": "schedule",
+      "name": "Daily 01:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-620, 0],
+      "notes": "One hour ahead of the Claude routine at 02:00 UTC, so the feed is already on GitHub when it runs."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Feeds to sweep. All free, all public, no key required.\n// Keep this list short — breadth matters less than covering the outlets that\n// actually break finance stories first.\nconst feeds = [\n  { source: 'Reuters Business',   url: 'https://www.reutersagency.com/feed/?best-topics=business-finance' },\n  { source: 'CNBC Finance',       url: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664' },\n  { source: 'CNBC Economy',       url: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258' },\n  { source: 'MarketWatch Top',    url: 'https://feeds.content.dowjones.io/public/rss/mw_topstories' },\n  { source: 'Fed press releases', url: 'https://www.federalreserve.gov/feeds/press_all.xml' },\n  { source: 'Treasury press',     url: 'https://home.treasury.gov/rss/press.xml' },\n];\n\nreturn feeds.map((f) => ({ json: f }));"
+      },
+      "id": "feed-list",
+      "name": "RSS feed list",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-400, 0],
+      "notes": "Edit this list to change coverage. The Fed and Treasury feeds matter most for front-run windows — they publish schedules, not just news."
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {}
+      },
+      "id": "rss-read",
+      "name": "Read RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [-180, 0],
+      "onError": "continueRegularOutput",
+      "notes": "onError is set to continue: one dead feed must not take the whole run down. A missing source becomes a warning downstream, never silent absence."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Fetches the two JSON sources (GDELT and EDGAR), folds in the RSS items\n// already on the input, and emits the raw feed document that\n// scripts/normalize_feed.py consumes.\n//\n// Keep the `topics` keys identical to feed/topics.json in the repo — the\n// normaliser joins the two on `key`.\n\nconst topics = [\n  { key: 'ai-bubble',      query: '\"AI bubble\" OR \"AI capex\"' },\n  { key: 'fed-policy',     query: '\"Federal Reserve\" OR \"interest rate\" OR inflation' },\n  { key: 'credit-stress',  query: '\"private credit\" OR \"credit market\"' },\n  { key: 'ipo-market',     query: 'IPO OR \"initial public offering\"' },\n  { key: 'japan-carry',    query: '\"yen carry trade\" OR \"Bank of Japan\"' },\n  { key: 'crypto-treasury',query: 'bitcoin OR crypto OR stablecoin' },\n  { key: 'housing',        query: '\"housing market\" OR mortgage' },\n  { key: 'tariffs-trade',  query: 'tariff OR \"trade war\"' },\n];\n\n// SEC blocks requests without a descriptive User-Agent carrying a contact\n// address. Put a real one here or every EDGAR call returns 403.\nconst SEC_UA = 'YT-AI-Tools research contact@example.com';\n\nconst iso = (d) => d.toISOString().slice(0, 10);\nconst today = new Date();\nconst weekAgo = new Date(today.getTime() - 7 * 864e5);\n\n// ---- GDELT: when did attention peak? -----------------------------------\nconst gdelt = [];\nfor (const t of topics) {\n  const url = 'https://api.gdeltproject.org/api/v2/doc/doc'\n    + `?query=${encodeURIComponent(t.query)}`\n    + '&mode=timelinevol&format=json&timespan=3m';\n  try {\n    const res = await this.helpers.httpRequest({ url, json: true });\n    const series = (res.timeline && res.timeline[0] && res.timeline[0].data) || [];\n    gdelt.push({ key: t.key, timeline: series.map((p) => ({ date: p.date, value: p.value })) });\n  } catch (e) {\n    gdelt.push({ key: t.key, timeline: [], error: String(e.message || e) });\n  }\n}\n\n// ---- EDGAR: what has been filed but not yet reported on? ---------------\nconst edgar = [];\nfor (const form of ['S-1', '8-K']) {\n  const url = 'https://efts.sec.gov/LATEST/search-index'\n    + '?q=%22%22'\n    + `&forms=${encodeURIComponent(form)}`\n    + `&dateRange=custom&startdt=${iso(weekAgo)}&enddt=${iso(today)}`;\n  try {\n    const res = await this.helpers.httpRequest({\n      url, json: true, headers: { 'User-Agent': SEC_UA },\n    });\n    for (const hit of (res.hits && res.hits.hits) || []) {\n      const s = hit._source || {};\n      edgar.push({\n        company: (s.display_names && s.display_names[0]) || 'unknown',\n        form: s.file_type || form,\n        filed: s.file_date,\n        accession: s.adsh || hit._id,\n        excerpt: (s.display_names || []).join(' '),\n      });\n    }\n  } catch (e) {\n    edgar.push({ company: 'ERROR', form, filed: null, accession: null, excerpt: String(e.message || e) });\n  }\n}\n\n// ---- RSS: what is being said right now? --------------------------------\nconst rss = [];\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  if (!j.title) continue;\n  rss.push({\n    title: j.title,\n    summary: (j.contentSnippet || j.content || '').slice(0, 400),\n    source: j.source || j.creator || 'rss',\n    published: j.isoDate || j.pubDate || null,\n    link: j.link || null,\n  });\n}\n\nconst raw = { generated_at: new Date().toISOString(), gdelt, edgar, rss };\n\nreturn [{ json: {\n  path: 'feed/raw.json',\n  content: JSON.stringify(raw, null, 2),\n  summary: `gdelt:${gdelt.length} edgar:${edgar.length} rss:${rss.length}`,\n} }];"
+      },
+      "id": "assemble",
+      "name": "Fetch GDELT + EDGAR, assemble",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [40, 0],
+      "notes": "Set SEC_UA to a real contact address before running — the SEC returns 403 for requests without one. Failures are recorded in the payload rather than thrown, so a partial feed still reaches Claude with the gap visible."
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "edit",
+        "owner": { "__rl": true, "value": "YuvaneshKanna", "mode": "name" },
+        "repository": { "__rl": true, "value": "YT-AI-Tools", "mode": "name" },
+        "filePath": "feed/raw.json",
+        "fileContent": "={{ $json.content }}",
+        "commitMessage": "=chore: news feed {{ $now.toFormat('yyyy-MM-dd') }} ({{ $json.summary }})",
+        "additionalParameters": { "branch": { "branch": "content/idea-slates" } }
+      },
+      "id": "github-write",
+      "name": "Write feed/raw.json",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [260, 0],
+      "notes": "Needs a GitHub credential with contents:write. Uses 'edit' so the file is overwritten each day; switch to 'create' for the very first run if the path does not exist yet."
+    }
+  ],
+  "connections": {
+    "Daily 01:00 UTC": {
+      "main": [[{ "node": "RSS feed list", "type": "main", "index": 0 }]]
+    },
+    "RSS feed list": {
+      "main": [[{ "node": "Read RSS", "type": "main", "index": 0 }]]
+    },
+    "Read RSS": {
+      "main": [[{ "node": "Fetch GDELT + EDGAR, assemble", "type": "main", "index": 0 }]]
+    },
+    "Fetch GDELT + EDGAR, assemble": {
+      "main": [[{ "node": "Write feed/raw.json", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}
