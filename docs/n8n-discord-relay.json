@@ -1,0 +1,119 @@
+{
+  "name": "Finance idea slate → Discord",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 3 * * *"
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Daily 03:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-360, 0]
+    },
+    {
+      "parameters": {
+        "url": "https://raw.githubusercontent.com/YuvaneshKanna/YT-AI-Tools/content/idea-slates/slate/latest.json",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": false,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "fetch-slate",
+      "name": "Fetch slate from GitHub",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-140, 0],
+      "notes": "Public repo, so no credential is needed. If the repo is made private, swap this for the GitHub node with a PAT."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "is-todays-slate",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.content.includes($now.toFormat('yyyy-MM-dd')) }}",
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "freshness-guard",
+      "name": "Is today's slate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [80, 0],
+      "notes": "Stops a stale slate being reposted if the upstream routine failed. Acting on an expired timing window is the failure mode this whole system exists to avoid."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://discord.com/api/webhooks/REPLACE_WITH_YOUR_WEBHOOK_URL",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "post-discord",
+      "name": "Post to Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [300, -100],
+      "notes": "Forwards the payload verbatim — Claude already rendered it as Discord embeds. Replace the URL with your #finance channel webhook."
+    },
+    {
+      "parameters": {
+        "content": "## Slate was stale\n\nThe file on GitHub is not dated today, which means the Claude routine did not run or produced nothing. Nothing was posted.\n\nCheck the routine's last run before assuming there were no ideas worth sending.",
+        "height": 200,
+        "width": 320
+      },
+      "id": "stale-note",
+      "name": "Stale — nothing posted",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [300, 80]
+    }
+  ],
+  "connections": {
+    "Daily 03:00 UTC": {
+      "main": [[{ "node": "Fetch slate from GitHub", "type": "main", "index": 0 }]]
+    },
+    "Fetch slate from GitHub": {
+      "main": [[{ "node": "Is today's slate?", "type": "main", "index": 0 }]]
+    },
+    "Is today's slate?": {
+      "main": [
+        [{ "node": "Post to Discord", "type": "main", "index": 0 }],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
