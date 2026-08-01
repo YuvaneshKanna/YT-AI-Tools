@@ -1,0 +1,53 @@
+{
+  "_comment": "Stories the ingestion watches. `key` is the GDELT query identifier, `keywords` match RSS headlines and EDGAR filings. Add `scheduled_date` for known-in-advance events (FOMC, CPI, earnings, lockup expiries) — those are front-run candidates and need no volume data to classify.",
+  "topics": [
+    {
+      "key": "ai-bubble",
+      "label": "AI bubble / capex",
+      "query": "\"AI bubble\" OR \"AI capex\" OR \"AI spending\"",
+      "keywords": ["ai bubble", "ai capex", "ai spending", "data center", "datacenter", "openai", "anthropic", "nvidia"]
+    },
+    {
+      "key": "fed-policy",
+      "label": "Fed / rates / inflation",
+      "query": "\"Federal Reserve\" OR \"interest rate\" OR inflation",
+      "keywords": ["federal reserve", "fed ", "fomc", "interest rate", "rate cut", "rate hike", "inflation", "cpi", "pce"]
+    },
+    {
+      "key": "credit-stress",
+      "label": "Private credit / debt markets",
+      "query": "\"private credit\" OR \"credit market\" OR \"corporate debt\"",
+      "keywords": ["private credit", "credit market", "corporate debt", "default rate", "leveraged loan", "junk bond"]
+    },
+    {
+      "key": "ipo-market",
+      "label": "IPOs and listings",
+      "query": "IPO OR \"initial public offering\" OR listing",
+      "keywords": ["ipo", "initial public offering", "s-1", "goes public", "direct listing", "lockup"]
+    },
+    {
+      "key": "japan-carry",
+      "label": "Japan / yen carry trade",
+      "query": "\"yen carry trade\" OR \"Bank of Japan\" OR \"Japanese bonds\"",
+      "keywords": ["yen", "bank of japan", "boj", "jgb", "carry trade", "japanese bond"]
+    },
+    {
+      "key": "crypto-treasury",
+      "label": "Crypto treasuries / digital assets",
+      "query": "bitcoin OR crypto OR \"digital asset treasury\"",
+      "keywords": ["bitcoin", "crypto", "stablecoin", "digital asset", "microstrategy", "etf"]
+    },
+    {
+      "key": "housing",
+      "label": "Housing / mortgage market",
+      "query": "\"housing market\" OR mortgage OR \"home prices\"",
+      "keywords": ["housing market", "mortgage", "home price", "real estate", "foreclosure"]
+    },
+    {
+      "key": "tariffs-trade",
+      "label": "Tariffs and trade",
+      "query": "tariff OR \"trade war\" OR sanctions",
+      "keywords": ["tariff", "trade war", "sanction", "export control", "supply chain"]
+    }
+  ]
+}
