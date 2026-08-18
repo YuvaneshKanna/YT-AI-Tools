@@ -30,3 +30,23 @@ This version has breaking changes — APIs, conventions, and file structure may 
   generated column in `supabase/schema.sql`. Change both together; a test
   asserts they agree.
 - Status colours (red/amber/mint) mean something. Don't use them decoratively.
+
+## Claude Code workflow practices
+
+Distilled from [shanraisshan/claude-code-best-practice](https://github.com/shanraisshan/claude-code-best-practice)
+— full reference vendored in `docs/claude-code-best-practice/`. Project-specific
+config lives in `.claude/settings.json`, `.claude/rules/`, and `.claude/skills/`.
+
+- Start complex or multi-file changes in plan mode; get the plan approved
+  before editing.
+- `.claude/rules/*.md` with `paths:` frontmatter lazy-load only when a
+  matching file is touched, unlike this file which loads every session —
+  prefer adding a scoped rule over growing this file past ~200 lines.
+- Manually `/compact` around 50% context usage on long sessions rather than
+  waiting for autocompact.
+- Run long-running commands (`npm run dev`, watch modes) as background
+  tasks so log output stays visible instead of blocking.
+- When reporting a UI bug, include a screenshot — Playwright/Chrome DevTools
+  MCP can capture one directly.
+- Prefer a feature-specific subagent with a preloaded skill over a
+  general-purpose agent for repeated, well-scoped work.
